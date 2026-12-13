@@ -5,11 +5,11 @@ $exports = [];
 // HTTPS shares the HTTP runtime; secure requests simply use the `https:`
 // protocol, which selects a TLS client socket for remote hosts.
 $exports['createSecureServer'] = function () {
-    return new \Node\HTTP\PhpursHttpServer(true);
+    return new \Node\HTTP\HttpServer(true);
 };
 
 $exports['createSecureServerOptsImpl'] = function ($opts) {
-    return new \Node\HTTP\PhpursHttpServer(true);
+    return new \Node\HTTP\HttpServer(true);
 };
 
 $exports['requestStrImpl'] = function ($url) {

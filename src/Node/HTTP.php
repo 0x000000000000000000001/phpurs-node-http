@@ -2,11 +2,11 @@
 
 $exports = [];
 
-// Runtime classes stay in this FFI module: phpurs embeds its contents in the
-// generated module. Local servers use the registry; remote requests use sockets.
+// Runtime classes stay in this FFI module so generated modules remain
+// self-contained. Local servers use the registry; remote requests use sockets.
 
-if (!class_exists('PhpursHttpEmitter')) {
-    class PhpursHttpEmitter
+if (!\class_exists(HttpEmitter::class, false)) {
+    class HttpEmitter
     {
         public $listeners = [];
         public $onceListeners = [];
@@ -57,8 +57,8 @@ if (!class_exists('PhpursHttpEmitter')) {
     }
 }
 
-if (!class_exists('PhpursHttpMessage')) {
-    class PhpursHttpMessage extends PhpursHttpEmitter
+if (!\class_exists(HttpMessage::class, false)) {
+    class HttpMessage extends HttpEmitter
     {
         public $headers;
         public $rawHeaders = [];
@@ -123,8 +123,8 @@ if (!class_exists('PhpursHttpMessage')) {
     }
 }
 
-if (!class_exists('PhpursHttpIncomingMessage')) {
-    class PhpursHttpIncomingMessage extends PhpursHttpMessage
+if (!\class_exists(HttpIncomingMessage::class, false)) {
+    class HttpIncomingMessage extends HttpMessage
     {
         public $url = '/';
         public $method = 'GET';
@@ -163,8 +163,8 @@ if (!class_exists('PhpursHttpIncomingMessage')) {
     }
 }
 
-if (!class_exists('PhpursHttpOutgoingMessage')) {
-    class PhpursHttpOutgoingMessage extends PhpursHttpMessage
+if (!\class_exists(HttpOutgoingMessage::class, false)) {
+    class HttpOutgoingMessage extends HttpMessage
     {
         public $sendBody = null;
         public $sendEnd = null;
@@ -194,8 +194,8 @@ if (!class_exists('PhpursHttpOutgoingMessage')) {
     }
 }
 
-if (!class_exists('PhpursHttpServerResponse')) {
-    class PhpursHttpServerResponse extends PhpursHttpOutgoingMessage
+if (!\class_exists(HttpServerResponse::class, false)) {
+    class HttpServerResponse extends HttpOutgoingMessage
     {
         public $statusCode = 200;
         public $statusMessage = 'OK';
@@ -222,8 +222,8 @@ if (!class_exists('PhpursHttpServerResponse')) {
     }
 }
 
-if (!class_exists('PhpursHttpSocket')) {
-    class PhpursHttpSocket extends PhpursHttpEmitter
+if (!\class_exists(HttpSocket::class, false)) {
+    class HttpSocket extends HttpEmitter
     {
         public $writeSink = null;
         public $endSink = null;
@@ -262,8 +262,8 @@ if (!class_exists('PhpursHttpSocket')) {
     }
 }
 
-if (!class_exists('PhpursHttpServer')) {
-    class PhpursHttpServer extends PhpursHttpEmitter
+if (!\class_exists(HttpServer::class, false)) {
+    class HttpServer extends HttpEmitter
     {
         public static $registry = [];
 
@@ -311,8 +311,8 @@ if (!class_exists('PhpursHttpServer')) {
     }
 }
 
-if (!class_exists('PhpursHttpClientRequest')) {
-    class PhpursHttpClientRequest extends PhpursHttpOutgoingMessage
+if (!\class_exists(HttpClientRequest::class, false)) {
+    class HttpClientRequest extends HttpOutgoingMessage
     {
         public $path = '/';
         public $method = 'GET';
@@ -347,13 +347,13 @@ if (!class_exists('PhpursHttpClientRequest')) {
                 return;
             }
             $this->started = true;
-            PhpursHttpRuntime::perform($this);
+            HttpRuntime::perform($this);
         }
     }
 }
 
-if (!class_exists('PhpursHttpRuntime')) {
-    class PhpursHttpRuntime
+if (!\class_exists(HttpRuntime::class, false)) {
+    class HttpRuntime
     {
         public static function parseUrl($url)
         {
@@ -447,7 +447,7 @@ if (!class_exists('PhpursHttpRuntime')) {
 
         public static function makeRequestMessage($parsed, $socket)
         {
-            $request = new PhpursHttpIncomingMessage();
+            $request = new HttpIncomingMessage();
             $request->url = $parsed['url'];
             $request->method = $parsed['method'];
             $request->httpVersion = $parsed['httpVersion'];
@@ -460,7 +460,7 @@ if (!class_exists('PhpursHttpRuntime')) {
 
         public static function makeResponseMessage($parsed)
         {
-            $response = new PhpursHttpIncomingMessage();
+            $response = new HttpIncomingMessage();
             $response->statusCode = $parsed['status'];
             $response->statusMessage = $parsed['statusMessage'];
             $response->headers = $parsed['headers'];
@@ -497,7 +497,7 @@ if (!class_exists('PhpursHttpRuntime')) {
         public static function dispatch($server, $requestText)
         {
             $parsed = self::parseRequest($requestText);
-            $socket = new PhpursHttpSocket();
+            $socket = new HttpSocket();
             $request = self::makeRequestMessage($parsed, $socket);
 
             if (self::isUpgrade($parsed['headers'])) {
@@ -509,7 +509,7 @@ if (!class_exists('PhpursHttpRuntime')) {
                 return $buffer;
             }
 
-            $response = new PhpursHttpServerResponse();
+            $response = new HttpServerResponse();
             $response->req = $request;
             $response->responseBody = '';
             $response->sendBody = function ($data) use ($response) {
@@ -557,9 +557,9 @@ if (!class_exists('PhpursHttpRuntime')) {
             $local = null;
             if (
                 ($host === 'localhost' || $host === '127.0.0.1') &&
-                isset(PhpursHttpServer::$registry[$port])
+                isset(HttpServer::$registry[$port])
             ) {
-                $local = PhpursHttpServer::$registry[$port];
+                $local = HttpServer::$registry[$port];
             }
 
             if ($local !== null) {
@@ -574,7 +574,7 @@ if (!class_exists('PhpursHttpRuntime')) {
             $parsedResponse = self::parseResponse($responseText);
             $response = self::makeResponseMessage($parsedResponse);
             if ($parsedResponse['status'] === 101) {
-                $response->socket = new PhpursHttpSocket();
+                $response->socket = new HttpSocket();
             }
 
             if (class_exists('\\Revolt\\EventLoop')) {
@@ -635,7 +635,7 @@ if (!class_exists('PhpursHttpRuntime')) {
 
         public static function makeRequest($options)
         {
-            $request = new PhpursHttpClientRequest();
+            $request = new HttpClientRequest();
             $request->options = $options;
             $request->protocol = $options->protocol ?? 'http:';
             $request->host = $options->hostname ?? ($options->host ?? 'localhost');
@@ -654,59 +654,59 @@ if (!class_exists('PhpursHttpRuntime')) {
 $exports['maxHeaderSize'] = 16384;
 
 $exports['createServer'] = function () {
-    return new PhpursHttpServer(false);
+    return new HttpServer(false);
 };
 
 $exports['createServerOptsImpl'] = function ($options) {
-    return new PhpursHttpServer(false);
+    return new HttpServer(false);
 };
 
 $exports['requestStrImpl'] = function ($url) {
-    return PhpursHttpRuntime::requestFromUrl($url);
+    return HttpRuntime::requestFromUrl($url);
 };
 
 $exports['requestUrlImpl'] = function ($url) {
-    return PhpursHttpRuntime::requestFromUrl($url);
+    return HttpRuntime::requestFromUrl($url);
 };
 
 $exports['requestStrOptsImpl'] = function ($url, $options) {
-    return PhpursHttpRuntime::requestFromUrl($url, $options);
+    return HttpRuntime::requestFromUrl($url, $options);
 };
 
 $exports['requestUrlOptsImpl'] = function ($url, $options) {
-    return PhpursHttpRuntime::requestFromUrl($url, $options);
+    return HttpRuntime::requestFromUrl($url, $options);
 };
 
 $exports['requestOptsImpl'] = function ($options) {
-    return PhpursHttpRuntime::makeRequest($options);
+    return HttpRuntime::makeRequest($options);
 };
 
 $exports['getStrImpl'] = function ($url) {
-    $request = PhpursHttpRuntime::requestFromUrl($url);
+    $request = HttpRuntime::requestFromUrl($url);
     $request->end();
     return $request;
 };
 
 $exports['getUrlImpl'] = function ($url) {
-    $request = PhpursHttpRuntime::requestFromUrl($url);
+    $request = HttpRuntime::requestFromUrl($url);
     $request->end();
     return $request;
 };
 
 $exports['getStrOptsImpl'] = function ($url, $options) {
-    $request = PhpursHttpRuntime::requestFromUrl($url, $options);
+    $request = HttpRuntime::requestFromUrl($url, $options);
     $request->end();
     return $request;
 };
 
 $exports['getUrlOptsImpl'] = function ($url, $options) {
-    $request = PhpursHttpRuntime::requestFromUrl($url, $options);
+    $request = HttpRuntime::requestFromUrl($url, $options);
     $request->end();
     return $request;
 };
 
 $exports['getOptsImpl'] = function ($options) {
-    $request = PhpursHttpRuntime::makeRequest($options);
+    $request = HttpRuntime::makeRequest($options);
     $request->end();
     return $request;
 };
