@@ -1,6 +1,7 @@
 <?php
+declare(strict_types=1);
 
-$exports = [];
+namespace Node\HTTP;
 
 // Runtime classes stay in this FFI module so generated modules remain
 // self-contained. Local servers use the registry; remote requests use sockets.
@@ -8,41 +9,45 @@ $exports = [];
 if (!\class_exists(HttpEmitter::class, false)) {
     class HttpEmitter
     {
-        public $listeners = [];
-        public $onceListeners = [];
+        /** @var array<string, list<callable>> */
+        public array $listeners = [];
 
-        public function on($event, $callback)
+        /** @var array<string, list<callable>> */
+        public array $onceListeners = [];
+
+        public function on(string $event, callable $callback): self
         {
             $this->listeners[$event][] = $callback;
             return $this;
         }
 
-        public function once($event, $callback)
+        public function once(string $event, callable $callback): self
         {
             $this->onceListeners[$event][] = $callback;
             return $this;
         }
 
-        public function off($event, $callback)
+        public function off(string $event, callable $callback): self
         {
             foreach (['listeners', 'onceListeners'] as $slot) {
                 if (isset($this->{$slot}[$event])) {
-                    $this->{$slot}[$event] = array_values(
-                        array_filter($this->{$slot}[$event], function ($listener) use ($callback) {
-                            return $listener !== $callback;
-                        }),
+                    $this->{$slot}[$event] = \array_values(
+                        \array_filter(
+                            $this->{$slot}[$event],
+                            static fn(callable $listener): bool => $listener !== $callback,
+                        ),
                     );
                 }
             }
             return $this;
         }
 
-        public function removeListener($event, $callback)
+        public function removeListener(string $event, callable $callback): self
         {
             return $this->off($event, $callback);
         }
 
-        public function emit($event, ...$args)
+        public function emit(string $event, mixed ...$args): bool
         {
             foreach ($this->listeners[$event] ?? [] as $callback) {
                 $callback(...$args);
@@ -60,64 +65,68 @@ if (!\class_exists(HttpEmitter::class, false)) {
 if (!\class_exists(HttpMessage::class, false)) {
     class HttpMessage extends HttpEmitter
     {
-        public $headers;
-        public $rawHeaders = [];
-        public $socket = null;
+        public \stdClass $headers;
+
+        /** @var list<string> */
+        public array $rawHeaders = [];
+
+        public mixed $socket = null;
 
         public function __construct()
         {
             $this->headers = new \stdClass();
         }
 
-        public function setHeader($key, $value)
+        public function setHeader(string $key, mixed $value): void
         {
-            $this->headers->{strtolower($key)} = $value;
+            $this->headers->{\strtolower($key)} = $value;
         }
 
-        public function appendHeader($key, $value)
+        public function appendHeader(string $key, mixed $value): void
         {
-            $key = strtolower($key);
-            $values = is_array($value) ? $value : [$value];
-            if (property_exists($this->headers, $key)) {
-                $current = is_array($this->headers->{$key})
-                    ? $this->headers->{$key}
-                    : [$this->headers->{$key}];
-                $this->headers->{$key} = array_merge($current, $values);
+            $lower = \strtolower($key);
+            $values = \is_array($value) ? $value : [$value];
+            if (\property_exists($this->headers, $lower)) {
+                $current = \is_array($this->headers->{$lower})
+                    ? $this->headers->{$lower}
+                    : [$this->headers->{$lower}];
+                $this->headers->{$lower} = \array_merge($current, $values);
             } else {
-                $this->headers->{$key} = $values;
+                $this->headers->{$lower} = $values;
             }
         }
 
-        public function getHeader($key)
+        public function getHeader(string $key): mixed
         {
-            $key = strtolower($key);
-            return property_exists($this->headers, $key) ? $this->headers->{$key} : null;
+            $lower = \strtolower($key);
+            return \property_exists($this->headers, $lower) ? $this->headers->{$lower} : null;
         }
 
-        public function getHeaders()
+        public function getHeaders(): \stdClass
         {
             return $this->headers;
         }
 
-        public function getHeaderNames()
+        /** @return list<string> */
+        public function getHeaderNames(): array
         {
-            return array_keys(get_object_vars($this->headers));
+            return \array_keys(\get_object_vars($this->headers));
         }
 
-        public function hasHeader($key)
+        public function hasHeader(string $key): bool
         {
-            return property_exists($this->headers, strtolower($key));
+            return \property_exists($this->headers, \strtolower($key));
         }
 
-        public function removeHeader($key)
+        public function removeHeader(string $key): void
         {
-            unset($this->headers->{strtolower($key)});
+            unset($this->headers->{\strtolower($key)});
         }
 
-        public function addTrailers($headers)
+        public function addTrailers(array|object $headers): void
         {
             foreach ((array) $headers as $key => $value) {
-                $this->setHeader($key, $value);
+                $this->setHeader((string) $key, $value);
             }
         }
     }
@@ -126,63 +135,63 @@ if (!\class_exists(HttpMessage::class, false)) {
 if (!\class_exists(HttpIncomingMessage::class, false)) {
     class HttpIncomingMessage extends HttpMessage
     {
-        public $url = '/';
-        public $method = 'GET';
-        public $httpVersion = '1.1';
-        public $complete = true;
-        public $statusCode = 200;
-        public $statusMessage = 'OK';
-        public $body = '';
+        public string $url = '/';
+        public string $method = 'GET';
+        public string $httpVersion = '1.1';
+        public bool $complete = true;
+        public int $statusCode = 200;
+        public string $statusMessage = 'OK';
+        public string $body = '';
 
-        public function pipe($destination)
+        public function pipe(mixed $destination): mixed
         {
-            if ($this->body !== '') {
-                if (is_object($destination) && method_exists($destination, 'write')) {
+            if ($this->body !== '' && \is_object($destination)) {
+                if (\method_exists($destination, 'write')) {
                     $destination->write($this->body);
-                } elseif (
-                    is_object($destination) &&
-                    isset($destination->write) &&
-                    is_callable($destination->write)
-                ) {
+                } elseif (isset($destination->write) && \is_callable($destination->write)) {
                     ($destination->write)($this->body);
                 }
             }
-            if (is_object($destination) && method_exists($destination, 'end')) {
+            if (\is_object($destination) && \method_exists($destination, 'end')) {
                 $destination->end();
             }
             return $destination;
         }
 
-        public function read()
+        public function read(): mixed
         {
             return null;
         }
-        public function pause() {}
-        public function resume() {}
-        public function destroy() {}
+
+        public function pause(): void {}
+
+        public function resume(): void {}
+
+        public function destroy(): void {}
     }
 }
 
 if (!\class_exists(HttpOutgoingMessage::class, false)) {
     class HttpOutgoingMessage extends HttpMessage
     {
-        public $sendBody = null;
-        public $sendEnd = null;
+        public mixed $sendBody = null;
+        public mixed $sendEnd = null;
+        public bool $headersSent = false;
 
-        public function write($data)
+        public function write(mixed $data): bool
         {
-            if ($this->sendBody !== null) {
-                ($this->sendBody)($data);
+            if (\is_callable($this->sendBody)) {
+                ($this->sendBody)((string) $data);
             }
             return true;
         }
 
-        public function end($data = null)
+        public function end(mixed $data = null): self
         {
             if ($data !== null) {
                 $this->write($data);
             }
-            if ($this->sendEnd !== null) {
+            if (\is_callable($this->sendEnd)) {
                 $callback = $this->sendEnd;
                 $this->sendEnd = null;
                 $callback();
@@ -190,58 +199,59 @@ if (!\class_exists(HttpOutgoingMessage::class, false)) {
             return $this;
         }
 
-        public function flushHeaders() {}
+        public function flushHeaders(): void {}
     }
 }
 
 if (!\class_exists(HttpServerResponse::class, false)) {
     class HttpServerResponse extends HttpOutgoingMessage
     {
-        public $statusCode = 200;
-        public $statusMessage = 'OK';
-        public $sendDate = true;
-        public $strictContentLength = false;
-        public $req = null;
-        public $responseBody = '';
+        public int $statusCode = 200;
+        public string $statusMessage = 'OK';
+        public bool $sendDate = true;
+        public bool $strictContentLength = false;
+        public mixed $req = null;
+        public string $responseBody = '';
 
-        public function setStatusCode($code)
+        public function setStatusCode(int $code): void
         {
-            $this->statusCode = (int) $code;
+            $this->statusCode = $code;
         }
 
-        public function writeHead($code, $headers = [])
+        public function writeHead(int $code, array|object $headers = []): void
         {
-            $this->statusCode = (int) $code;
+            $this->statusCode = $code;
             foreach ((array) $headers as $key => $value) {
-                $this->setHeader($key, $value);
+                $this->setHeader((string) $key, $value);
             }
         }
 
-        public function writeEarlyHints($hints) {}
-        public function writeProcessing() {}
+        public function writeEarlyHints(mixed $hints): void {}
+
+        public function writeProcessing(): void {}
     }
 }
 
 if (!\class_exists(HttpSocket::class, false)) {
     class HttpSocket extends HttpEmitter
     {
-        public $writeSink = null;
-        public $endSink = null;
+        public mixed $writeSink = null;
+        public mixed $endSink = null;
 
-        public function write($data)
+        public function write(mixed $data): bool
         {
-            if ($this->writeSink !== null) {
-                ($this->writeSink)($data);
+            if (\is_callable($this->writeSink)) {
+                ($this->writeSink)((string) $data);
             }
             return true;
         }
 
-        public function end($data = null)
+        public function end(mixed $data = null): self
         {
             if ($data !== null) {
                 $this->write($data);
             }
-            if ($this->endSink !== null) {
+            if (\is_callable($this->endSink)) {
                 $callback = $this->endSink;
                 $this->endSink = null;
                 $callback();
@@ -249,13 +259,16 @@ if (!\class_exists(HttpSocket::class, false)) {
             return $this;
         }
 
-        public function destroy()
+        public function destroy(): void
         {
             $this->emit('close');
         }
-        public function pause() {}
-        public function resume() {}
-        public function read()
+
+        public function pause(): void {}
+
+        public function resume(): void {}
+
+        public function read(): mixed
         {
             return null;
         }
@@ -265,31 +278,32 @@ if (!\class_exists(HttpSocket::class, false)) {
 if (!\class_exists(HttpServer::class, false)) {
     class HttpServer extends HttpEmitter
     {
-        public static $registry = [];
+        /** @var array<int, HttpServer> */
+        public static array $registry = [];
 
-        public $secure = false;
-        public $headersTimeout = 60000;
-        public $maxHeadersCount = 2000;
-        public $requestTimeout = 300000;
-        public $maxRequestsPerSocket = 0;
-        public $timeout = 0;
-        public $keepAliveTimeout = 5000;
-        public $httpListen = null;
+        public bool $secure = false;
+        public int $headersTimeout = 60000;
+        public int $maxHeadersCount = 2000;
+        public float $requestTimeout = 300000.0;
+        public int $maxRequestsPerSocket = 0;
+        public float $timeout = 0.0;
+        public float $keepAliveTimeout = 5000.0;
+        public mixed $httpListen = null;
 
-        public function __construct($secure = false)
+        public function __construct(bool $secure = false)
         {
             $this->secure = $secure;
-            $this->httpListen = function ($options) {
+            $this->httpListen = function (object $options): void {
                 $this->doListen($options);
             };
         }
 
-        public function doListen($options)
+        public function doListen(object $options): void
         {
             $port = (int) ($options->port ?? 0);
             self::$registry[$port] = $this;
-            if (class_exists('\\Revolt\\EventLoop')) {
-                \Revolt\EventLoop::queue(function () {
+            if (\class_exists(\Revolt\EventLoop::class)) {
+                \Revolt\EventLoop::queue(function (): void {
                     $this->emit('listening');
                 });
             } else {
@@ -297,9 +311,9 @@ if (!\class_exists(HttpServer::class, false)) {
             }
         }
 
-        public function closeAllConnections() {}
+        public function closeAllConnections(): void {}
 
-        public function close()
+        public function close(): void
         {
             foreach (self::$registry as $port => $server) {
                 if ($server === $this) {
@@ -314,25 +328,26 @@ if (!\class_exists(HttpServer::class, false)) {
 if (!\class_exists(HttpClientRequest::class, false)) {
     class HttpClientRequest extends HttpOutgoingMessage
     {
-        public $path = '/';
-        public $method = 'GET';
-        public $host = 'localhost';
-        public $protocol = 'http:';
-        public $reusedSocket = false;
-        public $options = null;
-        public $started = false;
-        public $bodyData = '';
+        public string $path = '/';
+        public string $method = 'GET';
+        public string $host = 'localhost';
+        public string $protocol = 'http:';
+        public bool $reusedSocket = false;
+        public ?object $options = null;
+        public bool $started = false;
+        public string $bodyData = '';
 
-        public function write($data)
+        public function write(mixed $data): bool
         {
-            $this->bodyData .= $data;
-            if ($this->sendBody !== null) {
-                ($this->sendBody)($data);
+            $chunk = (string) $data;
+            $this->bodyData .= $chunk;
+            if (\is_callable($this->sendBody)) {
+                ($this->sendBody)($chunk);
             }
             return true;
         }
 
-        public function end($data = null)
+        public function end(mixed $data = null): self
         {
             if ($data !== null) {
                 $this->write($data);
@@ -341,7 +356,7 @@ if (!\class_exists(HttpClientRequest::class, false)) {
             return $this;
         }
 
-        public function start()
+        public function start(): void
         {
             if ($this->started) {
                 return;
@@ -355,43 +370,46 @@ if (!\class_exists(HttpClientRequest::class, false)) {
 if (!\class_exists(HttpRuntime::class, false)) {
     class HttpRuntime
     {
-        public static function parseUrl($url)
+        public static function parseUrl(mixed $url): ?array
         {
-            $parts = @parse_url($url);
-            if ($parts === false) {
-                return null;
-            }
-            return $parts;
+            $raw = \is_object($url) && isset($url->href) ? (string) $url->href : (string) $url;
+            $parts = @\parse_url($raw);
+            return \is_array($parts) ? $parts : null;
         }
 
-        private static function splitMessage($text)
+        /** @return array{0: string, 1: list<string>, 2: string} */
+        private static function splitMessage(string $text): array
         {
-            $separator = strpos($text, "\r\n\r\n");
-            $head = $separator === false ? $text : substr($text, 0, $separator);
-            $body = $separator === false ? '' : substr($text, $separator + 4);
-            $lines = explode("\r\n", $head);
-            $firstLine = array_shift($lines);
+            $separator = \strpos($text, "\r\n\r\n");
+            $head = $separator === false ? $text : \substr($text, 0, $separator);
+            $body = $separator === false ? '' : \substr($text, $separator + 4);
+            $lines = \explode("\r\n", $head);
+            $firstLine = \array_shift($lines) ?? '';
             return [$firstLine, $lines, $body];
         }
 
-        private static function parseHeaders($lines)
+        /**
+         * @param list<string> $lines
+         * @return array{0: \stdClass, 1: list<string>}
+         */
+        private static function parseHeaders(array $lines): array
         {
             $headers = new \stdClass();
             $rawHeaders = [];
             foreach ($lines as $line) {
-                $separator = strpos($line, ':');
+                $separator = \strpos($line, ':');
                 if ($separator === false) {
                     continue;
                 }
-                $name = substr($line, 0, $separator);
-                $value = ltrim(substr($line, $separator + 1));
+                $name = \substr($line, 0, $separator);
+                $value = \ltrim(\substr($line, $separator + 1));
                 $rawHeaders[] = $name;
                 $rawHeaders[] = $value;
-                $key = strtolower($name);
+                $key = \strtolower($name);
                 if ($key === 'set-cookie') {
-                    $existing = property_exists($headers, $key) ? (array) $headers->{$key} : [];
-                    $headers->{$key} = array_merge($existing, [$value]);
-                } elseif (property_exists($headers, $key)) {
+                    $existing = \property_exists($headers, $key) ? (array) $headers->{$key} : [];
+                    $headers->{$key} = \array_merge($existing, [$value]);
+                } elseif (\property_exists($headers, $key)) {
                     $headers->{$key} .= ', ' . $value;
                 } else {
                     $headers->{$key} = $value;
@@ -400,14 +418,15 @@ if (!\class_exists(HttpRuntime::class, false)) {
             return [$headers, $rawHeaders];
         }
 
-        public static function parseRequest($text)
+        /** @return array<string, mixed> */
+        public static function parseRequest(string $text): array
         {
             [$requestLine, $headerLines, $body] = self::splitMessage($text);
             [$headers, $rawHeaders] = self::parseHeaders($headerLines);
-            $components = explode(' ', $requestLine);
-            $method = $components[0] ?? 'GET';
+            $components = \explode(' ', $requestLine);
+            $method = $components[0] !== '' ? $components[0] : 'GET';
             $url = $components[1] ?? '/';
-            $httpVersion = isset($components[2]) ? str_replace('HTTP/', '', $components[2]) : '1.1';
+            $httpVersion = isset($components[2]) ? \str_replace('HTTP/', '', $components[2]) : '1.1';
             return [
                 'method' => $method,
                 'url' => $url,
@@ -418,13 +437,14 @@ if (!\class_exists(HttpRuntime::class, false)) {
             ];
         }
 
-        public static function parseResponse($text)
+        /** @return array<string, mixed> */
+        public static function parseResponse(string $text): array
         {
             [$statusLine, $headerLines, $body] = self::splitMessage($text);
             [$headers] = self::parseHeaders($headerLines);
             $status = 200;
             $statusMessage = 'OK';
-            if (preg_match('/^HTTP\/[0-9.]+ ([0-9]+)(?: (.*))?$/', $statusLine, $matches)) {
+            if (\preg_match('/^HTTP\/[0-9.]+ ([0-9]+)(?: (.*))?$/', $statusLine, $matches) === 1) {
                 $status = (int) $matches[1];
                 $statusMessage = $matches[2] ?? '';
             }
@@ -436,16 +456,16 @@ if (!\class_exists(HttpRuntime::class, false)) {
             ];
         }
 
-        private static function serializeHeader($name, $value)
+        private static function serializeHeader(string $name, mixed $value): string
         {
             $text = '';
-            foreach (is_array($value) ? $value : [$value] as $item) {
-                $text .= "$name: $item\r\n";
+            foreach (\is_array($value) ? $value : [$value] as $item) {
+                $text .= "{$name}: {$item}\r\n";
             }
             return $text;
         }
 
-        public static function makeRequestMessage($parsed, $socket)
+        public static function makeRequestMessage(array $parsed, HttpSocket $socket): HttpIncomingMessage
         {
             $request = new HttpIncomingMessage();
             $request->url = $parsed['url'];
@@ -458,7 +478,7 @@ if (!\class_exists(HttpRuntime::class, false)) {
             return $request;
         }
 
-        public static function makeResponseMessage($parsed)
+        public static function makeResponseMessage(array $parsed): HttpIncomingMessage
         {
             $response = new HttpIncomingMessage();
             $response->statusCode = $parsed['status'];
@@ -468,33 +488,33 @@ if (!\class_exists(HttpRuntime::class, false)) {
             return $response;
         }
 
-        public static function isUpgrade($headers)
+        public static function isUpgrade(\stdClass $headers): bool
         {
-            $connection = strtolower($headers->connection ?? '');
-            return isset($headers->upgrade) && strpos($connection, 'upgrade') !== false;
+            $connection = \strtolower((string) ($headers->connection ?? ''));
+            return isset($headers->upgrade) && \str_contains($connection, 'upgrade');
         }
 
-        public static function buildResponseText($response)
+        public static function buildResponseText(HttpServerResponse $response): string
         {
             $status = $response->statusCode;
             $message = $response->statusMessage !== '' ? $response->statusMessage : 'OK';
-            $text = "HTTP/1.1 $status $message\r\n";
+            $text = "HTTP/1.1 {$status} {$message}\r\n";
             $hasLength = false;
-            foreach (get_object_vars($response->headers) as $key => $value) {
-                if (strtolower($key) === 'content-length') {
+            foreach (\get_object_vars($response->headers) as $key => $value) {
+                if (\strtolower($key) === 'content-length') {
                     $hasLength = true;
                 }
                 $text .= self::serializeHeader($key, $value);
             }
             if (!$hasLength) {
-                $text .= 'Content-Length: ' . strlen($response->responseBody) . "\r\n";
+                $text .= 'Content-Length: ' . \strlen($response->responseBody) . "\r\n";
             }
             $text .= "Connection: close\r\n\r\n";
             $text .= $response->responseBody;
             return $text;
         }
 
-        public static function dispatch($server, $requestText)
+        public static function dispatch(HttpServer $server, string $requestText): string
         {
             $parsed = self::parseRequest($requestText);
             $socket = new HttpSocket();
@@ -502,7 +522,7 @@ if (!\class_exists(HttpRuntime::class, false)) {
 
             if (self::isUpgrade($parsed['headers'])) {
                 $buffer = '';
-                $socket->writeSink = function ($data) use (&$buffer) {
+                $socket->writeSink = static function (string $data) use (&$buffer): void {
                     $buffer .= $data;
                 };
                 $server->emit('upgrade', $request, $socket, '');
@@ -512,45 +532,45 @@ if (!\class_exists(HttpRuntime::class, false)) {
             $response = new HttpServerResponse();
             $response->req = $request;
             $response->responseBody = '';
-            $response->sendBody = function ($data) use ($response) {
+            $response->sendBody = static function (string $data) use ($response): void {
                 $response->responseBody .= $data;
             };
             $server->emit('request', $request, $response);
             return self::buildResponseText($response);
         }
 
-        public static function buildRequestText($request)
+        public static function buildRequestText(HttpClientRequest $request): string
         {
             $options = $request->options ?? new \stdClass();
-            $protocol = $options->protocol ?? $request->protocol;
-            $host = $options->hostname ?? ($options->host ?? $request->host);
+            $protocol = (string) ($options->protocol ?? $request->protocol);
+            $host = (string) ($options->hostname ?? ($options->host ?? $request->host));
             $port = (int) ($options->port ?? ($protocol === 'https:' ? 443 : 80));
-            $path = $options->path ?? $request->path;
-            $method = $options->method ?? $request->method;
+            $path = (string) ($options->path ?? $request->path);
+            $method = (string) ($options->method ?? $request->method);
             $defaultPort = $protocol === 'https:' ? 443 : 80;
-            $hostHeader = $port === $defaultPort ? $host : "$host:$port";
-            $text = "$method $path HTTP/1.1\r\nHost: $hostHeader\r\n";
-            if (!property_exists($request->headers, 'connection')) {
+            $hostHeader = $port === $defaultPort ? $host : "{$host}:{$port}";
+            $text = "{$method} {$path} HTTP/1.1\r\nHost: {$hostHeader}\r\n";
+            if (!\property_exists($request->headers, 'connection')) {
                 $text .= "Connection: close\r\n";
             }
-            foreach (get_object_vars($request->headers) as $key => $value) {
-                if (strtolower($key) === 'host') {
+            foreach (\get_object_vars($request->headers) as $key => $value) {
+                if (\strtolower($key) === 'host') {
                     continue;
                 }
                 $text .= self::serializeHeader($key, $value);
             }
             if ($request->bodyData !== '') {
-                $text .= 'Content-Length: ' . strlen($request->bodyData) . "\r\n";
+                $text .= 'Content-Length: ' . \strlen($request->bodyData) . "\r\n";
             }
             $text .= "\r\n" . $request->bodyData;
             return $text;
         }
 
-        public static function perform($request)
+        public static function perform(HttpClientRequest $request): void
         {
             $options = $request->options ?? new \stdClass();
-            $protocol = $options->protocol ?? $request->protocol;
-            $host = $options->hostname ?? ($options->host ?? $request->host);
+            $protocol = (string) ($options->protocol ?? $request->protocol);
+            $host = (string) ($options->hostname ?? ($options->host ?? $request->host));
             $port = (int) ($options->port ?? ($protocol === 'https:' ? 443 : 80));
             $text = self::buildRequestText($request);
 
@@ -577,8 +597,8 @@ if (!\class_exists(HttpRuntime::class, false)) {
                 $response->socket = new HttpSocket();
             }
 
-            if (class_exists('\\Revolt\\EventLoop')) {
-                \Revolt\EventLoop::queue(function () use ($request, $response) {
+            if (\class_exists(\Revolt\EventLoop::class)) {
+                \Revolt\EventLoop::queue(static function () use ($request, $response): void {
                     $request->emit('response', $response);
                 });
             } else {
@@ -586,36 +606,43 @@ if (!\class_exists(HttpRuntime::class, false)) {
             }
         }
 
-        public static function remoteRequest($text, $protocol, $host, $port, $options)
-        {
+        public static function remoteRequest(
+            string $text,
+            string $protocol,
+            string $host,
+            int $port,
+            object $options,
+        ): ?string {
             $secure = $protocol === 'https:';
             $ssl = [];
             if (isset($options->rejectUnauthorized) && $options->rejectUnauthorized === false) {
                 $ssl = ['verify_peer' => false, 'verify_peer_name' => false];
             }
-            $context = stream_context_create($ssl === [] ? [] : ['ssl' => $ssl]);
+            $context = \stream_context_create($ssl === [] ? [] : ['ssl' => $ssl]);
             $remote = ($secure ? 'ssl://' : 'tcp://') . $host . ':' . $port;
-            $client = @stream_socket_client(
+            $errno = 0;
+            $errstr = '';
+            $client = @\stream_socket_client(
                 $remote,
                 $errno,
                 $errstr,
                 15,
-                STREAM_CLIENT_CONNECT,
+                \STREAM_CLIENT_CONNECT,
                 $context,
             );
             if ($client === false) {
-                fwrite(STDERR, "HTTP request to $remote failed: $errstr\n");
+                \fwrite(\STDERR, "HTTP request to {$remote} failed: {$errstr}\n");
                 return null;
             }
-            fwrite($client, $text);
-            $responseText = stream_get_contents($client);
-            fclose($client);
+            \fwrite($client, $text);
+            $responseText = \stream_get_contents($client);
+            \fclose($client);
             return $responseText === false ? null : $responseText;
         }
 
-        public static function requestFromUrl($url, $options = null)
+        public static function requestFromUrl(mixed $url, ?object $options = null): HttpClientRequest
         {
-            $parts = self::parseUrl($url);
+            $parts = self::parseUrl($url) ?? [];
             $base = $options === null ? new \stdClass() : $options;
             if (!isset($base->protocol)) {
                 $base->protocol = ($parts['scheme'] ?? 'http') . ':';
@@ -633,17 +660,17 @@ if (!\class_exists(HttpRuntime::class, false)) {
             return self::makeRequest($base);
         }
 
-        public static function makeRequest($options)
+        public static function makeRequest(object $options): HttpClientRequest
         {
             $request = new HttpClientRequest();
             $request->options = $options;
-            $request->protocol = $options->protocol ?? 'http:';
-            $request->host = $options->hostname ?? ($options->host ?? 'localhost');
-            $request->path = $options->path ?? '/';
-            $request->method = $options->method ?? 'GET';
+            $request->protocol = (string) ($options->protocol ?? 'http:');
+            $request->host = (string) ($options->hostname ?? ($options->host ?? 'localhost'));
+            $request->path = (string) ($options->path ?? '/');
+            $request->method = (string) ($options->method ?? 'GET');
             if (isset($options->headers)) {
                 foreach ((array) $options->headers as $key => $value) {
-                    $request->setHeader($key, $value);
+                    $request->setHeader((string) $key, $value);
                 }
             }
             return $request;
@@ -651,66 +678,76 @@ if (!\class_exists(HttpRuntime::class, false)) {
     }
 }
 
-$exports['maxHeaderSize'] = 16384;
+const maxHeaderSize = 16384;
 
-$exports['createServer'] = function () {
+function createServer(): HttpServer
+{
     return new HttpServer(false);
-};
+}
 
-$exports['createServerOptsImpl'] = function ($options) {
+function createServerOptsImpl(object $options): HttpServer
+{
     return new HttpServer(false);
-};
+}
 
-$exports['requestStrImpl'] = function ($url) {
+function requestStrImpl(string $url): HttpClientRequest
+{
     return HttpRuntime::requestFromUrl($url);
-};
+}
 
-$exports['requestUrlImpl'] = function ($url) {
+function requestUrlImpl(mixed $url): HttpClientRequest
+{
     return HttpRuntime::requestFromUrl($url);
-};
+}
 
-$exports['requestStrOptsImpl'] = function ($url, $options) {
+function requestStrOptsImpl(string $url, object $options): HttpClientRequest
+{
     return HttpRuntime::requestFromUrl($url, $options);
-};
+}
 
-$exports['requestUrlOptsImpl'] = function ($url, $options) {
+function requestUrlOptsImpl(mixed $url, object $options): HttpClientRequest
+{
     return HttpRuntime::requestFromUrl($url, $options);
-};
+}
 
-$exports['requestOptsImpl'] = function ($options) {
+function requestOptsImpl(object $options): HttpClientRequest
+{
     return HttpRuntime::makeRequest($options);
-};
+}
 
-$exports['getStrImpl'] = function ($url) {
+function getStrImpl(string $url): HttpClientRequest
+{
     $request = HttpRuntime::requestFromUrl($url);
     $request->end();
     return $request;
-};
+}
 
-$exports['getUrlImpl'] = function ($url) {
+function getUrlImpl(mixed $url): HttpClientRequest
+{
     $request = HttpRuntime::requestFromUrl($url);
     $request->end();
     return $request;
-};
+}
 
-$exports['getStrOptsImpl'] = function ($url, $options) {
+function getStrOptsImpl(string $url, object $options): HttpClientRequest
+{
     $request = HttpRuntime::requestFromUrl($url, $options);
     $request->end();
     return $request;
-};
+}
 
-$exports['getUrlOptsImpl'] = function ($url, $options) {
+function getUrlOptsImpl(mixed $url, object $options): HttpClientRequest
+{
     $request = HttpRuntime::requestFromUrl($url, $options);
     $request->end();
     return $request;
-};
+}
 
-$exports['getOptsImpl'] = function ($options) {
+function getOptsImpl(object $options): HttpClientRequest
+{
     $request = HttpRuntime::makeRequest($options);
     $request->end();
     return $request;
-};
+}
 
-$exports['setMaxIdleHttpParsersImpl'] = function ($n) {};
-
-return $exports;
+function setMaxIdleHttpParsersImpl(int $n): void {}

@@ -1,73 +1,88 @@
 <?php
+declare(strict_types=1);
 
-$exports = [];
+namespace Node\HTTP\Server;
 
-$exports['bytesParsed'] = function ($error) {
+function bytesParsed(mixed $error): int
+{
     return 0;
-};
+}
 
-$exports['rawPacket'] = function ($error) {
+function rawPacket(mixed $error): string
+{
     return '';
-};
+}
 
-$exports['closeAllConnectionsImpl'] = function ($server) {
-    if (method_exists($server, 'closeAllConnections')) {
+function closeAllConnectionsImpl(object $server): void
+{
+    if (\method_exists($server, 'closeAllConnections')) {
         $server->closeAllConnections();
     }
-};
+}
 
-$exports['closeIdleConnectionsImpl'] = function ($server) {
-    if (method_exists($server, 'closeAllConnections')) {
+function closeIdleConnectionsImpl(object $server): void
+{
+    if (\method_exists($server, 'closeAllConnections')) {
         $server->closeAllConnections();
     }
-};
+}
 
-$exports['headersTimeoutImpl'] = function ($server) {
-    return $server->headersTimeout ?? 0;
-};
+function headersTimeoutImpl(object $server): int
+{
+    return (int) ($server->headersTimeout ?? 0);
+}
 
-$exports['setHeadersTimeoutImpl'] = function ($value, $server) {
+function setHeadersTimeoutImpl(int $value, object $server): void
+{
     $server->headersTimeout = $value;
-};
+}
 
-$exports['maxHeadersCountImpl'] = function ($server) {
-    return $server->maxHeadersCount ?? 0;
-};
+function maxHeadersCountImpl(object $server): int
+{
+    return (int) ($server->maxHeadersCount ?? 0);
+}
 
-$exports['setMaxHeadersCountImpl'] = function ($value, $server) {
+function setMaxHeadersCountImpl(int $value, object $server): void
+{
     $server->maxHeadersCount = $value;
-};
+}
 
-$exports['requestTimeoutImpl'] = function ($server) {
-    return $server->requestTimeout ?? 0;
-};
+function requestTimeoutImpl(object $server): float
+{
+    return (float) ($server->requestTimeout ?? 0);
+}
 
-$exports['setRequestTimeoutImpl'] = function ($value, $server) {
+function setRequestTimeoutImpl(float $value, object $server): void
+{
     $server->requestTimeout = $value;
-};
+}
 
-$exports['maxRequestsPerSocketImpl'] = function ($server) {
-    return $server->maxRequestsPerSocket ?? 0;
-};
+function maxRequestsPerSocketImpl(object $server): int
+{
+    return (int) ($server->maxRequestsPerSocket ?? 0);
+}
 
-$exports['setMaxRequestsPerSocketImpl'] = function ($value, $server) {
+function setMaxRequestsPerSocketImpl(int $value, object $server): void
+{
     $server->maxRequestsPerSocket = $value;
-};
+}
 
-$exports['timeoutImpl'] = function ($server) {
-    return $server->timeout ?? 0;
-};
+function timeoutImpl(object $server): float
+{
+    return (float) ($server->timeout ?? 0);
+}
 
-$exports['setTimeoutImpl'] = function ($value, $server) {
+function setTimeoutImpl(float $value, object $server): void
+{
     $server->timeout = $value;
-};
+}
 
-$exports['keepAliveTimeoutImpl'] = function ($server) {
-    return $server->keepAliveTimeout ?? 0;
-};
+function keepAliveTimeoutImpl(object $server): float
+{
+    return (float) ($server->keepAliveTimeout ?? 0);
+}
 
-$exports['setKeepAliveTimeoutImpl'] = function ($value, $server) {
+function setKeepAliveTimeoutImpl(float $value, object $server): void
+{
     $server->keepAliveTimeout = $value;
-};
-
-return $exports;
+}

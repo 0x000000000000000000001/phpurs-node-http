@@ -1,24 +1,35 @@
 <?php
+declare(strict_types=1);
 
-$exports = [];
+namespace Node\HTTP\ClientRequest;
 
-$exports['path'] = function ($cr) {
-    return $cr->path ?? '';
-};
-$exports['method'] = function ($cr) {
-    return $cr->method ?? '';
-};
-$exports['host'] = function ($cr) {
-    return $cr->host ?? '';
-};
-$exports['protocol'] = function ($cr) {
-    return $cr->protocol ?? '';
-};
-$exports['reusedSocket'] = function ($cr) {
-    return $cr->reusedSocket ?? false;
-};
-$exports['setNoDelayImpl'] = function ($value, $cr) {};
-$exports['setSocketKeepAliveImpl'] = function ($enable, $ms, $cr) {};
-$exports['setTimeoutImpl'] = function ($ms, $cr) {};
+function path(object $cr): string
+{
+    return (string) ($cr->path ?? '');
+}
 
-return $exports;
+function method(object $cr): string
+{
+    return (string) ($cr->method ?? '');
+}
+
+function host(object $cr): string
+{
+    return (string) ($cr->host ?? '');
+}
+
+function protocol(object $cr): string
+{
+    return (string) ($cr->protocol ?? '');
+}
+
+function reusedSocket(object $cr): bool
+{
+    return (bool) ($cr->reusedSocket ?? false);
+}
+
+function setNoDelayImpl(bool $value, object $cr): void {}
+
+function setSocketKeepAliveImpl(bool $enable, float $ms, object $cr): void {}
+
+function setTimeoutImpl(float $ms, object $cr): void {}

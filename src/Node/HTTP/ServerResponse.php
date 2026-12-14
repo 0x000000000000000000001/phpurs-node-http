@@ -1,67 +1,80 @@
 <?php
+declare(strict_types=1);
 
-$exports = [];
+namespace Node\HTTP\ServerResponse;
 
-$exports['setStatusCodeImpl'] = function ($code, $res) {
+function setStatusCodeImpl(int $code, object $res): void
+{
     $res->setStatusCode($code);
-};
+}
 
-$exports['req'] = function ($res) {
+function req(object $res): mixed
+{
     return $res->req;
-};
+}
 
-$exports['sendDateImpl'] = function ($res) {
-    return $res->sendDate ?? true;
-};
+function sendDateImpl(object $res): bool
+{
+    return (bool) ($res->sendDate ?? true);
+}
 
-$exports['setSendDateImpl'] = function ($value, $res) {
+function setSendDateImpl(bool $value, object $res): void
+{
     $res->sendDate = $value;
-};
+}
 
-$exports['statusCodeImpl'] = function ($res) {
-    return $res->statusCode ?? 200;
-};
+function statusCodeImpl(object $res): int
+{
+    return (int) ($res->statusCode ?? 200);
+}
 
-$exports['statusMessageImpl'] = function ($res) {
-    return $res->statusMessage ?? '';
-};
+function statusMessageImpl(object $res): string
+{
+    return (string) ($res->statusMessage ?? '');
+}
 
-$exports['setStatusMessageImpl'] = function ($message, $res) {
+function setStatusMessageImpl(string $message, object $res): void
+{
     $res->statusMessage = $message;
-};
+}
 
-$exports['strictContentLengthImpl'] = function ($res) {
-    return $res->strictContentLength ?? false;
-};
+function strictContentLengthImpl(object $res): bool
+{
+    return (bool) ($res->strictContentLength ?? false);
+}
 
-$exports['setStrictContentLengthImpl'] = function ($value, $res) {
+function setStrictContentLengthImpl(bool $value, object $res): void
+{
     $res->strictContentLength = $value;
-};
+}
 
-$exports['writeEarlyHintsImpl'] = function ($hints, $res) {};
+function writeEarlyHintsImpl(object $hints, object $res): void {}
 
-$exports['writeEarlyHintsCbImpl'] = function ($hints, $cb, $res) {
+function writeEarlyHintsCbImpl(object $hints, callable $cb, object $res): void
+{
     $cb();
-};
+}
 
-$exports['writeHeadImpl'] = function ($code, $res) {
+function writeHeadImpl(int $code, object $res): void
+{
     $res->writeHead($code);
-};
+}
 
-$exports['writeHeadMsgImpl'] = function ($code, $message, $res) {
+function writeHeadMsgImpl(int $code, string $message, object $res): void
+{
     $res->statusMessage = $message;
     $res->writeHead($code);
-};
+}
 
-$exports['writeHeadHeadersImpl'] = function ($code, $headers, $res) {
+function writeHeadHeadersImpl(int $code, object $headers, object $res): void
+{
     $res->writeHead($code, (array) $headers);
-};
+}
 
-$exports['writeHeadMsgHeadersImpl'] = function ($code, $message, $headers, $res) {
+function writeHeadMsgHeadersImpl(int $code, string $message, object $headers, object $res): void
+{
     $res->statusMessage = $message;
     $res->writeHead($code, (array) $headers);
-};
+}
 
-$exports['writeProcessingImpl'] = function ($res) {};
-
-return $exports;
+function writeProcessingImpl(object $res): void {}

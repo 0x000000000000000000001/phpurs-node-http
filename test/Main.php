@@ -1,38 +1,44 @@
 <?php
+declare(strict_types=1);
 
-$exports = [];
+namespace Test\Main;
 
-$exports['setTimeoutImpl'] = function ($ms, $effect) {
-    if (class_exists('\\Revolt\\EventLoop')) {
-        \Revolt\EventLoop::delay($ms / 1000, function () use ($effect) {
-            $effect($GLOBALS['Data_Unit_unit']);
+function setTimeoutImpl(int $ms, callable $effect): void
+{
+    if (\class_exists(\Revolt\EventLoop::class)) {
+        \Revolt\EventLoop::delay($ms / 1000, static function () use ($effect): void {
+            $effect();
         });
     } else {
-        $effect($GLOBALS['Data_Unit_unit']);
+        $effect();
     }
-};
+}
 
-$exports['stdout'] = new class {
-    public function write($data)
-    {
-        echo $data;
-        return true;
-    }
-    public function end($data = null)
-    {
-        if ($data !== null) {
-            echo $data;
+function stdout(): object
+{
+    return new class {
+        public function write(mixed $data): bool
+        {
+            echo (string) $data;
+            return true;
         }
-        return $this;
-    }
-    public function on($event, $cb)
-    {
-        return $this;
-    }
-    public function emit($event, ...$args)
-    {
-        return true;
-    }
-};
 
-return $exports;
+        public function end(mixed $data = null): self
+        {
+            if ($data !== null) {
+                echo (string) $data;
+            }
+            return $this;
+        }
+
+        public function on(string $event, callable $cb): self
+        {
+            return $this;
+        }
+
+        public function emit(string $event, mixed ...$args): bool
+        {
+            return true;
+        }
+    };
+}

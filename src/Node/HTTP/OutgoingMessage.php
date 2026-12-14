@@ -1,65 +1,77 @@
 <?php
+declare(strict_types=1);
 
-$exports = [];
+namespace Node\HTTP\OutgoingMessage;
 
-$exports['setHeaderImpl'] = function ($key, $val, $res) {
+function setHeaderImpl(string $key, string $val, object $res): void
+{
     $res->setHeader($key, $val);
-};
+}
 
-$exports['setHeaderArrImpl'] = function ($key, $values, $res) {
+function setHeaderArrImpl(string $key, array $values, object $res): void
+{
     $res->setHeader($key, $values);
-};
+}
 
-$exports['appendHeaderImpl'] = function ($key, $value, $res) {
+function appendHeaderImpl(string $key, string $value, object $res): void
+{
     $res->appendHeader($key, $value);
-};
+}
 
-$exports['appendHeadersImpl'] = function ($key, $values, $res) {
+function appendHeadersImpl(string $key, array $values, object $res): void
+{
     $res->appendHeader($key, $values);
-};
+}
 
-$exports['getHeaderImpl'] = function ($key, $res) {
+function getHeaderImpl(string $key, object $res): ?string
+{
     $value = $res->getHeader($key);
     if ($value === null) {
         return null;
     }
-    return is_array($value) ? implode(', ', $value) : $value;
-};
+    return \is_array($value) ? \implode(', ', $value) : (string) $value;
+}
 
-$exports['getHeaderNamesImpl'] = function ($name, $res) {
+function getHeaderNamesImpl(string $name, object $res): array
+{
     return $res->getHeaderNames();
-};
+}
 
-$exports['getHeadersImpl'] = function ($res) {
+function getHeadersImpl(object $res): object
+{
     return $res->getHeaders();
-};
+}
 
-$exports['hasHeaderImpl'] = function ($key, $res) {
-    return $res->hasHeader($key);
-};
+function hasHeaderImpl(string $key, object $res): bool
+{
+    return (bool) $res->hasHeader($key);
+}
 
-$exports['headersSentImpl'] = function ($res) {
-    return $res->headersSent ?? false;
-};
+function headersSentImpl(object $res): bool
+{
+    return (bool) ($res->headersSent ?? false);
+}
 
-$exports['removeHeaderImpl'] = function ($key, $res) {
+function removeHeaderImpl(string $key, object $res): void
+{
     $res->removeHeader($key);
-};
+}
 
-$exports['addTrailersImpl'] = function ($headers, $res) {
+function addTrailersImpl(object $headers, object $res): void
+{
     $res->addTrailers((array) $headers);
-};
+}
 
-$exports['flushHeadersImpl'] = function ($res) {
-    if (method_exists($res, 'flushHeaders')) {
+function flushHeadersImpl(object $res): void
+{
+    if (\method_exists($res, 'flushHeaders')) {
         $res->flushHeaders();
     }
-};
+}
 
-$exports['setTimeoutImpl'] = function ($ms, $res) {};
+function setTimeoutImpl(float $ms, object $res): void {}
 
-$exports['socketImpl'] = function ($res) {
+function socketImpl(object $res): mixed
+{
     return $res->socket ?? null;
-};
-
-return $exports;
+}

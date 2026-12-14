@@ -1,61 +1,73 @@
 <?php
+declare(strict_types=1);
 
-$exports = [];
+namespace Node\HTTP\IncomingMessage;
 
-$exports['url'] = function ($req) {
-    return $req->url;
-};
+function url(object $req): string
+{
+    return (string) ($req->url ?? '');
+}
 
-$exports['method'] = function ($req) {
-    return $req->method;
-};
+function method(object $req): string
+{
+    return (string) ($req->method ?? '');
+}
 
-$exports['headersImpl'] = function ($req) {
-    return $req->headers;
-};
+function headersImpl(object $req): object
+{
+    return $req->headers ?? new \stdClass();
+}
 
-$exports['completeImpl'] = function ($req) {
-    return $req->complete ?? true;
-};
+function completeImpl(object $req): bool
+{
+    return (bool) ($req->complete ?? true);
+}
 
-$exports['headersDistinct'] = function ($req) {
+function headersDistinct(object $req): \stdClass
+{
     $out = new \stdClass();
     foreach ($req->headers ?? [] as $key => $value) {
-        $out->{$key} = is_array($value) ? $value : [$value];
+        $out->{$key} = \is_array($value) ? $value : [$value];
     }
     return $out;
-};
+}
 
-$exports['httpVersion'] = function ($req) {
-    return $req->httpVersion ?? '1.1';
-};
+function httpVersion(object $req): string
+{
+    return (string) ($req->httpVersion ?? '1.1');
+}
 
-$exports['rawHeaders'] = function ($req) {
-    return $req->rawHeaders ?? [];
-};
+function rawHeaders(object $req): array
+{
+    return \is_array($req->rawHeaders ?? null) ? $req->rawHeaders : [];
+}
 
-$exports['rawTrailersImpl'] = function ($req) {
+function rawTrailersImpl(object $req): ?array
+{
     return null;
-};
+}
 
-$exports['socketImpl'] = function ($req) {
+function socketImpl(object $req): mixed
+{
     return $req->socket ?? null;
-};
+}
 
-$exports['statusCode'] = function ($req) {
-    return $req->statusCode ?? 0;
-};
+function statusCode(object $req): int
+{
+    return (int) ($req->statusCode ?? 0);
+}
 
-$exports['statusMessage'] = function ($req) {
-    return $req->statusMessage ?? '';
-};
+function statusMessage(object $req): string
+{
+    return (string) ($req->statusMessage ?? '');
+}
 
-$exports['trailersImpl'] = function ($req) {
+function trailersImpl(object $req): ?object
+{
     return null;
-};
+}
 
-$exports['trailersDistinctImpl'] = function ($req) {
+function trailersDistinctImpl(object $req): ?object
+{
     return null;
-};
-
-return $exports;
+}
